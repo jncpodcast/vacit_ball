@@ -40,12 +40,6 @@ button:disabled{opacity:.55}
 html.ios,html.ios body{position:fixed;inset:0;overscroll-behavior:auto;touch-action:auto}
 html.ios main,html.ios section{height:100%;height:100svh;height:100dvh;height:var(--play-height,100dvh)}
 html.ios canvas{touch-action:auto}
-#exit-menu{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:4}
-#exit-menu summary{cursor:pointer;list-style:none;min-height:44px;display:grid;place-items:center;padding:0 12px;border:1px solid #778897;border-radius:5px;background:#182733;color:#fff6dc;font-weight:800}
-#exit-menu summary::-webkit-details-marker{display:none}
-#exit-menu[open] nav{display:grid;gap:8px;margin-top:6px;padding:10px;background:#182733;border:1px solid #778897;border-radius:5px}
-#exit-menu a{color:#ffd480;min-height:44px;display:flex;align-items:center}
-#exit-menu p{margin:0;max-width:28ch;font-size:.88rem}
 #fullscreen-help{z-index:5}
 #fullscreen-help div{background:#182733;border:1px solid #778897;border-radius:8px;padding:18px;max-width:340px}
 #fullscreen-help p{line-height:1.45}
@@ -54,14 +48,6 @@ html.ios canvas{touch-action:auto}
 #levels button[aria-pressed=true]{background:#27516a;border-color:#a0dcf4}
 </style>
 <main>
-<details id="exit-menu">
-  <summary>Exit</summary>
-  <nav aria-label="Leave Vac-It Ball">
-    <button id="go-back" type="button" hidden>Back to previous page</button>
-    <a href="https://mail.google.com/">Open Gmail</a>
-    <p>In Gmail’s browser, you can also use its Done or Close button.</p>
-  </nav>
-</details>
 <div id="top-right"><button id="screen" type="button" aria-label="Full screen" title="Full screen">⛶</button><div id="round-stats"><output id="timer" aria-label="Elapsed time" aria-live="off">0.0s</output><output id="score" aria-label="Baskets">0 / 2</output></div></div><output class="sr-only" id="best">Best —</output>
 <section><canvas id="court" width="960" height="540" aria-label="Vac-It Ball demo court"></canvas>
 <aside id="overlay"><div><h2 id="title"></h2><p id="result"></p><div id="levels" role="group" aria-label="Experience level"><button id="novice" type="button" aria-pressed="true">1 · Novice</button><button id="intermediate" type="button" aria-pressed="false">2 · Intermediate</button><button id="advanced" type="button" aria-pressed="false">3 · Advanced</button></div><button id="start">Start the clock</button></div></aside></section>
@@ -298,25 +284,6 @@ function reset() {
 }
 reset();
 mode = 'ready';
-const exitMenu = el('exit-menu');
-if (window.history?.length > 1) {
-  el('go-back').hidden = false;
-  el('go-back').onclick = () => window.history.back();
-}
-exitMenu.addEventListener('toggle',() => {
-  if (!exitMenu.open) return;
-  exitFullscreen();
-  if (mode !== 'play' && mode !== 'finishing') return;
-  mode = 'ready';
-  for (const name of Object.keys(audioSources)) stopSound(name);
-  reset();
-  el('vac').disabled = true;
-  el('title').textContent = '';
-  el('result').textContent = '';
-  el('start').textContent = 'Start again';
-  el('overlay').hidden = false;
-  updateLabels();
-});
 function say(line) { el('cue').textContent = line; }
 function toggleVac() {
   if (mode !== 'play') return;
@@ -345,7 +312,6 @@ function updateLabels() {
 }
 updateLabels();
 el('start').onclick = () => {
-  exitMenu.open = false;
   roundLevel = selectedLevel;
   roundHoopSpeed = roundLevel === 'intermediate' ? intermediateSpeed() : roundLevel === 'advanced' ? 1.12 : 1;
   best = readBest(roundLevel);
@@ -489,7 +455,6 @@ function stepScored(ball,dt,visualTime) {
   }
 }
 function update(now,dt) {
-  if (exitMenu.open) return;
   if (mode === 'finishing') {
     finishAge += dt;
     for (const ball of balls) if (ball.state === 'scored') stepScored(ball,dt,elapsed+finishAge);
