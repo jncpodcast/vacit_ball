@@ -133,6 +133,7 @@ html.ios canvas{touch-action:auto}
 const el = id => document.getElementById(id);
 const canvas = el('court'), g = canvas.getContext('2d');
 const ua = window.navigator?.userAgent || '';
+const android = /Android/i.test(ua);
 const ios = /iP(?:hone|ad|od)/i.test(ua) ||
   (window.navigator?.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
 if (ios) {
@@ -253,7 +254,7 @@ el('close-fullscreen-help').onclick = () => {
 };
 function enterFullscreen(showHelp = false) {
   setImmersive(true);
-  if (nativeFullscreen() || window.navigator?.standalone ||
+  if (wantsNativeFullscreen || nativeFullscreen() || window.navigator?.standalone ||
       window.matchMedia?.('(display-mode: standalone)').matches) return;
   const root = document.documentElement;
   const isPhone = /iPhone|iPod/i.test(ua);
@@ -264,7 +265,13 @@ function enterFullscreen(showHelp = false) {
   };
   if (isPhone || !request) { fallback(); return; }
   wantsNativeFullscreen = true;
-  try { Promise.resolve(request.call(root)).catch(fallback); } catch { fallback(); }
+  try {
+    const pending = android && root.requestFullscreen
+      ? root.requestFullscreen({navigationUI:'hide'}) : request.call(root);
+    Promise.resolve(pending).then(() => {
+      if (!immersive && nativeFullscreen()) exitFullscreen();
+    },fallback);
+  } catch { fallback(); }
 }
 function exitFullscreen() {
   wantsNativeFullscreen = false;
@@ -333,6 +340,12 @@ const briefings = {
 };
 const panels = ['home','talk','levels','scores','results','exit'];
 let menu = 'home';
+if (android) {
+  // Capture the tap before a menu button replaces the title screen.
+  el('overlay').addEventListener('click',() => {
+    if (menu === 'home') enterFullscreen();
+  },{capture:true});
+}
 let briefing = false;
 let talkStarted = 0;
 let talkDuration = 0;
